@@ -217,9 +217,9 @@ class BiOper_Logic(Expression):
         right = self.right.evaluate(context)
         # Caso: and
         if self.operator == 'and':
-            return int(left in [0, ""] or right in [0, ""])
+            return int(left not in [0, ""] and right not in [0, ""])
         # Caso: or
-        return int(left in [0, ""] and right in [0, ""])
+        return int(left not in [0, ""] or right not in [0, ""])
 
     def format(self, indent=0):
         return f"{" "*indent}Operador Binario ({self.operator}):\n{self.left.format(indent+2)}\n{" "*indent}{self.right.format(indent+2)}"

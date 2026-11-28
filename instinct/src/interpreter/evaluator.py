@@ -21,7 +21,7 @@ class EvaltuationContext:
         if self.catalog.is_perception(name):
             return self.env.read_perception(name)
         
-        raise InstinctRuntimeError(f"'{name}' no es una variable, ni una constante, ni una percepcion", self.line)
+        raise InstinctRuntimeError(f"'{name}' no es una variable, ni una constante, ni una percepcion", None)
     
     def call_function(self, name: str, args):
         return self.env.call_function(name, args)

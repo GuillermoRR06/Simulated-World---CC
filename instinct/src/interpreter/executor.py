@@ -1,4 +1,4 @@
-from ..errors.errors import RuntimeError
+from ..errors.errors import InstinctRuntimeError
 from .evaluator import EvaltuationContext
 from ..nodes.nodes import Statement, Label, Assign, Goto, IfGoto, ActionCall
 from ..semantic.catalog import Catalog
@@ -22,10 +22,10 @@ class ExecutorStatements:
         handler = self.statements.get(type(statement))
         try:
             return handler(statement, context)
-        except RuntimeError as error:
+        except InstinctRuntimeError as error:
             if error.line is None:
                 error.line = statement.line
-        raise
+            raise
     
     # Lo detecto... y ya
     def execute_Label(self, statement, context):
@@ -43,7 +43,7 @@ class ExecutorStatements:
     
     # Evalua la condicion. Si es verdadera ejecuta el salto
     def execute_IfGoto(self, statement, context):
-        if statement.condition.evaluate(context) == 1:
+        if statement.condition.evaluate(context) not in [0, ""]:
             context.state.GotoJump(statement.target)
         return False
 
