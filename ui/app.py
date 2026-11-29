@@ -19,7 +19,6 @@ from .simulation_controller import (
     SimulationController,
 )
 
-from simulation.model.species import Species
 from .theme import apply_theme
 
 def main() -> int:
@@ -72,7 +71,8 @@ def main() -> int:
 
     simulator = Simulator(
         world,
-        seed=42
+        seed=42,
+        language_catalog=loader.compiler.catalog
     )
 
     controller = SimulationController(
@@ -82,17 +82,12 @@ def main() -> int:
         seed=42
     )
 
-    available_species = [
-        Species("Eldian", "eldia", 100, 4, 200),
-        Species("Marleyan", "marley", 100, 4, 200),
-        Species("PureTitan", "titans", 200, 5, 300)
-    ]
 
 
     window = MainWindow(
         controller,
         loader.maps,
-        available_species
+        loader.species
     )
 
     controller.report_event(
@@ -101,6 +96,10 @@ def main() -> int:
     
     controller.report_event(
         f"Mapa inicial: {loader.maps[0].name}"
+    )
+
+    controller.report_event(
+        f"Especies disponibles: {len(loader.species)}"
     )
     
     for error in loader.errors:

@@ -11,7 +11,7 @@ eldian = Species(
 
 assert eldian.name == "Eldian"
 assert eldian.faction == "eldia"
-assert eldian.max_health == 100
+assert eldian.initial_health == 100
 assert eldian.vision == 5
 assert eldian.lifespan == 80
 
@@ -25,7 +25,7 @@ try:
     )
 
     raise AssertionError(
-        "Expected ValueError for invalid maximum health"
+        "Expected ValueError for invalid initial health"
     )
 
 except ValueError:

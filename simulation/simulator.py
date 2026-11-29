@@ -1,30 +1,80 @@
 import random
 
+from instinct.src.runtime.engine import RuntimeEngine
+
+from instinct.src.errors.errors import InstinctRuntimeError
+
+from instinct.src.semantic.catalog import (
+    Catalog,
+    default_catalog
+)
+
 from .model.world import World
 from .model.creature import Creature
 
+from .actions.action_catalog import ActionCatalog
+
+from .perceptions.catalog import PerceptionCatalog
+
+from .perceptions.perceptions import PerceptionContext
+
+from .simulation_environment import SimulationEnvironment
 
 class Simulator:
-    def __init__(self, world: World, seed: int | None = None):
+    def __init__(
+        self,
+        world: World,
+        seed: int | None = None,
+        language_catalog: Catalog | None = None
+    ):
+
         self.world = world
+
         self.current_tick = 0
+
         self.rng = random.Random(seed)
 
+        self.language_catalog = (
+            language_catalog
+            if language_catalog is not None
+            else default_catalog()
+        )
+
+        self.actions = ActionCatalog()
+
+        self.perceptions = PerceptionCatalog()
+
+        self.engine = RuntimeEngine(
+            self.language_catalog
+        )
+
+        self.events: list[tuple[int, str]] = []
+
     def advance_tick(self):
+
+        self.events.clear()
+
         self.world.rotate_roars()
+
         turn_order = self.world.get_creatures()
 
         self.rng.shuffle(turn_order)
 
         for creature in turn_order:
+
             if not creature.is_alive():
                 continue
 
             if creature.x is None or creature.y is None:
                 continue
 
-            if creature.wait_turns_remaining > 0:
+            if (
+                creature.runtime_state is None
+                and creature.wait_turns_remaining > 0
+            ):
+
                 creature.wait_turns_remaining -= 1
+
                 continue
 
             self._run_turn(creature)
@@ -34,7 +84,52 @@ class Simulator:
         self.current_tick += 1
 
     def _run_turn(self, creature: Creature):
-        pass
+    
+        if creature.runtime_state is None:
+            return
+    
+        context = PerceptionContext(
+            self.world,
+            creature,
+            self.current_tick,
+            self.rng
+        )
+    
+        environment = SimulationEnvironment(
+            context,
+            self.actions,
+            self.perceptions,
+            self.language_catalog
+        )
+    
+        try:
+        
+            self.engine.execute_turn(
+                creature.runtime_state,
+                environment
+            )
+    
+        except InstinctRuntimeError as error:
+        
+            message = (
+                f"{creature.species.name} "
+                f"({creature.x}, {creature.y}): {error}"
+            )
+    
+            self.events.append(
+                (self.current_tick, message)
+            )
+    
+            creature.health = 0
+    
+        if not creature.is_alive():
+        
+            if creature.x is not None and creature.y is not None:
+            
+                self.world.remove_creature(
+                    creature.x,
+                    creature.y
+                )
 
     def _apply_end_of_tick_rules(self):
         creatures = self.world.get_creatures()

@@ -57,13 +57,15 @@ try:
     world.move_creature(creature, -1, 1)
 
     raise AssertionError(
-        "Expected IndexError when moving outside the world"
+        "Expected ValueError when moving outside the world"
     )
 
-except IndexError:
+except ValueError:
     pass
 
 assert creature.x == 2
 assert creature.y == 1
+
+assert world.get_cell(2, 1).creature is creature
 
 print("Movement tests passed")

@@ -11,6 +11,10 @@ class WaitAction(Action):
         creature: Creature,
         n: int
     ):
+
+        if creature.runtime_state is not None:
+            return
+
         effective_turns = max(1, n)
 
         creature.wait_turns_remaining = (

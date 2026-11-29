@@ -189,7 +189,8 @@ class SimulationController(QObject):
 
         simulator = Simulator(
             world,
-            seed=seed
+            seed=seed,
+            language_catalog=self.simulator.language_catalog
         )
 
         self.timer.stop()

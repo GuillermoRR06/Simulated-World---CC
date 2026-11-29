@@ -1,5 +1,7 @@
+from instinct.src.nodes.nodes import Program
+
 class Species:
-    def __init__(self, name: str, faction: str, initial_health: int, vision: int, lifespan: int):
+    def __init__(self, name: str, faction: str, initial_health: int, vision: int, lifespan: int, program: Program | None = None):
         if initial_health <= 0:
             raise ValueError("Initial health must be positive")
 
@@ -14,3 +16,4 @@ class Species:
         self.initial_health = initial_health
         self.vision = vision
         self.lifespan = lifespan
+        self.program = program

@@ -1,4 +1,5 @@
 from .species import Species
+from instinct.src.runtime.state import RuntimeState
 
 class Creature:
     def __init__(self, species: Species):
@@ -14,6 +15,12 @@ class Creature:
         self.y: int | None = None
 
         self.wait_turns_remaining = 0
+
+        self.runtime_state = (
+        RuntimeState(species.program)
+        if species.program is not None
+        else None
+        )
 
     def take_damage(self, amount: int):
         self.health = max(self.health - amount,0)

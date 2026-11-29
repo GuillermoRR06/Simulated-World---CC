@@ -6,6 +6,17 @@ from simulation.loaders.map_loader import MapLoader
 from simulation.loaders.resource_catalog import ResourceCatalog
 from simulation.model.map_definition import MapDefinition
 
+from instinct.src.compiler import Compiler
+
+from instinct.src.errors.errors import (
+    LexerError,
+    ParserError,
+    SemanticError
+)
+
+from simulation.loaders.creature_loader import CreatureLoader
+from simulation.model.species import Species
+
 
 class ApplicationLoader:
 
@@ -19,34 +30,45 @@ class ApplicationLoader:
 
         self.errors: list[str] = []
 
+        self.compiler = Compiler()
+
+        self.species: list[Species] = []
 
     def load(self) -> None:
-
+    
         self.catalog = ResourceCatalog()
+    
         self.maps.clear()
+        self.species.clear()
         self.errors.clear()
-
+    
         self._load_directory(
             "terrains",
             ".te",
             TerrainLoader().load,
             self.catalog.add_terrain
         )
-
+    
         self._load_directory(
             "objects",
             ".ob",
             ObjectLoader().load,
             self.catalog.add_object
         )
-
+    
         self._load_directory(
             "maps",
             ".map",
             MapLoader(self.catalog).load,
             self.maps.append
         )
-
+    
+        self._load_directory(
+            "creatures",
+            ".ins",
+            CreatureLoader(self.compiler).load,
+            self.species.append
+        )
 
     def _load_directory(
         self,
@@ -77,8 +99,14 @@ class ApplicationLoader:
 
                 register(resource)
 
-            except (ValueError, OSError) as error:
-
+            except (
+                ValueError,
+                OSError,
+                LexerError,
+                ParserError,
+                SemanticError
+            ) as error:
+            
                 self.errors.append(
                     f"{file_path}: {error}"
                 )
