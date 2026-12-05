@@ -9,6 +9,8 @@ from .say_action import SayAction
 
 from ..model.world import World
 from ..model.creature import Creature
+from ..model.combat_event import CombatEvent, CombatSnapshot
+from ..model.communication_event import CommunicationEvent
 
 
 class ActionCatalog:
@@ -16,6 +18,8 @@ class ActionCatalog:
     def __init__(self):
 
         self._actions = {}
+        self.combat_events: list[CombatEvent] = []
+        self.communication_events: list[CommunicationEvent] = []
 
         self.register(
             "move", MoveAction(), (int, int, int)
@@ -116,11 +120,28 @@ class ActionCatalog:
                     f"{name}: argument {index} must be {names}"
                 )
 
-        return action.execute(
-            world,
-            creature,
-            *args
-        )
+        snapshot = None
+        if name in ("attack", "consume"):
+            snapshot = CombatSnapshot.capture(
+                world, creature, args[0], args[1]
+            )
+
+        result = action.execute(world, creature, *args)
+
+        if snapshot is not None:
+            self.combat_events.append(snapshot.finish(name, creature))
+
+        # La comunicacion visual no cambia la semantica de las acciones.
+        if name == "say" and creature.x is not None and creature.y is not None:
+            self.communication_events.append(
+                CommunicationEvent("say", (creature.x, creature.y), result)
+            )
+        elif name == "roar":
+            self.communication_events.append(
+                CommunicationEvent("roar", (result.x, result.y), result.value)
+            )
+
+        return result
 
 
     def consumes_turn(self, name: str) -> bool:

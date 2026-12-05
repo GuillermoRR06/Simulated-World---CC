@@ -261,8 +261,8 @@ class MainWindow(QMainWindow):
         self.speed_combo = QComboBox()
 
         self.speed_combo.addItem(
-            "Lenta (2 ticks/s)",
-            2
+            "Lenta (1 tick cada 2s)",
+            0.5
         )
 
         self.speed_combo.addItem(
@@ -367,7 +367,36 @@ class MainWindow(QMainWindow):
                     creature
                 )
     
-        self.world_view.draw_world()
+        if tick == 0:
+        
+            self.world_view.draw_world()
+
+        else:
+        
+            if self.controller.state == SimulationState.RUNNING:
+            
+                duration = max(
+                    1,
+                    min(
+                        1400,
+                        int(self.controller.timer.interval() * 0.85)
+                    )
+                )
+            
+            else:
+            
+                duration = 800
+
+            self.world_view.draw_world(
+                animate=True,
+                duration=duration,
+                combat_events=(
+                    self.controller.simulator.actions.combat_events
+                ),
+                communication_events=(
+                    self.controller.simulator.actions.communication_events
+                )
+            )
 
     def _update_state(
         self,

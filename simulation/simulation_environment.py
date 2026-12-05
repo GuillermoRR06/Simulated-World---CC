@@ -6,6 +6,7 @@ from .actions.action_catalog import ActionCatalog
 from .perceptions.catalog import PerceptionCatalog
 from .perceptions.perceptions import PerceptionContext
 
+from collections.abc import Callable
 
 class SimulationEnvironment(RuntimeEnvironment):
 
@@ -14,7 +15,8 @@ class SimulationEnvironment(RuntimeEnvironment):
         context: PerceptionContext,
         actions: ActionCatalog,
         perceptions: PerceptionCatalog,
-        language_catalog: Catalog
+        language_catalog: Catalog,
+        emit_event: Callable[[str], None] | None = None
     ):
 
         self.context = context
@@ -27,18 +29,13 @@ class SimulationEnvironment(RuntimeEnvironment):
 
         self._snapshot = {}
 
+        self.emit_event = emit_event
+
     def read_perception(self, name: str) -> int | str:
 
         try:
 
-            if name == "random":
-
-                return self.perceptions.read(
-                    name,
-                    self.context
-                )
-
-            if name not in self._snapshot:
+            if name == "random" or name not in self._snapshot:
 
                 self._snapshot[name] = (
                     self.perceptions.read(
@@ -155,8 +152,33 @@ class SimulationEnvironment(RuntimeEnvironment):
                 None
             ) from error
 
+        if self.emit_event is not None:
+
+            creature = self.context.creature
+
+            origin = (
+                f"{creature.species.name} "
+                f"({creature.x}, {creature.y})"
+            )
+
+            if name == "say":
+
+                self.emit_event(
+                    f"{origin} dice: {result}"
+                )
+
+            elif name == "roar":
+
+                self.emit_event(
+                    f"{origin} ruge: {result.value}"
+                )
+
         if type(result) in (int, str):
 
             return result
 
         return 0
+
+    def perception_snapshot(self) -> dict[str, int | str]:
+    
+        return self._snapshot.copy()

@@ -1,0 +1,3 @@
+object Gate
+char G
+resource_max 250

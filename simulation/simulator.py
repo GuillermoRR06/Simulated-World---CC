@@ -1,6 +1,6 @@
 import random
 
-from instinct.src.runtime.engine import RuntimeEngine
+from instinct.src.runtime.engine import RuntimeEngine, TurnEnd
 
 from instinct.src.errors.errors import InstinctRuntimeError
 
@@ -54,6 +54,10 @@ class Simulator:
 
         self.events.clear()
 
+        self.actions.combat_events.clear()
+
+        self.actions.communication_events.clear()
+
         self.world.rotate_roars()
 
         turn_order = self.world.get_creatures()
@@ -99,15 +103,26 @@ class Simulator:
             context,
             self.actions,
             self.perceptions,
-            self.language_catalog
+            self.language_catalog,
+            emit_event=self.report_event
         )
     
         try:
         
-            self.engine.execute_turn(
+            result = self.engine.execute_turn(
                 creature.runtime_state,
                 environment
             )
+
+            if result != TurnEnd.WAITING:
+            
+                creature.last_perceptions = (
+                    environment.perception_snapshot()
+                )
+
+                creature.last_perception_tick = (
+                    self.current_tick
+                )
     
         except InstinctRuntimeError as error:
         
@@ -116,9 +131,7 @@ class Simulator:
                 f"({creature.x}, {creature.y}): {error}"
             )
     
-            self.events.append(
-                (self.current_tick, message)
-            )
+            self.report_event(message)
     
             creature.health = 0
     
@@ -160,3 +173,9 @@ class Simulator:
                     and cell.world_object.resource <= 0
                 ):
                     cell.remove_object()
+
+    def report_event(self, message: str) -> None:
+
+        self.events.append(
+            (self.current_tick, message)
+        )

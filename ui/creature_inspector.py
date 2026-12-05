@@ -6,7 +6,11 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QProgressBar,
-)
+    QTabWidget,
+    QWidget,
+    QScrollArea,
+    QPlainTextEdit,
+    )
 
 from simulation.model.creature import Creature
 
@@ -27,7 +31,40 @@ class CreatureInspector(QGroupBox):
 
     def _build_ui(self):
 
-        layout = QVBoxLayout(self)
+
+        outer_layout = QVBoxLayout(self)
+
+        self.tabs = QTabWidget()
+
+        outer_layout.addWidget(self.tabs)
+
+        # Pestaña de información física
+
+        ficha = QWidget()
+
+        layout = QVBoxLayout(ficha)
+
+        ficha_scroll = QScrollArea()
+
+        ficha_scroll.setWidgetResizable(True)
+
+        ficha_scroll.setWidget(ficha)
+
+        self.tabs.addTab(
+            ficha_scroll,
+            "Ficha"
+        )
+
+        # Pestaña de ejecución Instinct
+
+        self.runtime_output = QPlainTextEdit()
+
+        self.runtime_output.setReadOnly(True)
+
+        self.tabs.addTab(
+            self.runtime_output,
+            "Instinct"
+        )
 
         # Retrato
 
@@ -216,6 +253,7 @@ class CreatureInspector(QGroupBox):
         self.lifespan_label.setText(
             f"{species.lifespan} ticks"
         )
+        self._show_runtime(creature)
 
     def clear(self):
 
@@ -235,3 +273,127 @@ class CreatureInspector(QGroupBox):
         self.position_label.setText("-")
         self.vision_label.setText("-")
         self.lifespan_label.setText("-")
+        self.runtime_output.setPlainText(
+        "Sin criatura seleccionada"
+        )
+
+
+    def _show_runtime(self, creature: Creature):
+
+        state = creature.runtime_state
+
+        if state is None:
+
+            self.runtime_output.setPlainText(
+                "Sin programa Instinct"
+            )
+
+            return
+
+        status = (
+            "Esperando"
+            if state.sleep_turns > 0
+            else "Listo"
+        )
+
+        lines = [
+            "ESTADO DE EJECUCIÓN",
+            f"Estado: {status}",
+            f"Espera restante: {state.sleep_turns}",
+            f"PC: {state.counter}",
+            "",
+            "PRÓXIMA INSTRUCCIÓN",
+        ]
+
+        # Próxima instrucción
+
+        body = state.program.body
+
+        if 0 <= state.counter < len(body):
+
+            statement = body[state.counter]
+
+            lines.extend([
+                f"Línea: {statement.line}",
+                statement.format(0)
+            ])
+
+        else:
+
+            lines.append(
+                "Sin instrucción disponible"
+            )
+
+        # Variables
+
+        lines.extend([
+            "",
+            "VARIABLES"
+        ])
+
+        if state.variables:
+
+            for name, value in sorted(
+                state.variables.items()
+            ):
+
+                lines.append(
+                    f"{name} = {value!r}"
+                )
+
+        else:
+
+            lines.append(
+                "Sin variables asignadas"
+            )
+
+        # Percepciones
+
+        lines.extend([
+            "",
+            "PERCEPCIONES CONSULTADAS"
+        ])
+
+        if creature.last_perception_tick is None:
+
+            lines.append(
+                "Aún no ha ejecutado un turno"
+            )
+
+        else:
+
+            lines.append(
+                f"Tick: {creature.last_perception_tick}"
+            )
+
+            if creature.last_perceptions:
+
+                for name, value in sorted(
+                    creature.last_perceptions.items()
+                ):
+
+                    lines.append(
+                        f"{name} = {value!r}"
+                    )
+
+            else:
+
+                lines.append(
+                    "No consultó percepciones"
+                )
+
+        # Actualizar el texto
+
+        text = "\n".join(lines)
+
+        if text != self.runtime_output.toPlainText():
+
+            scrollbar = (
+                self.runtime_output.verticalScrollBar()
+            )
+
+            position = scrollbar.value()
+
+            self.runtime_output.setPlainText(text)
+
+            scrollbar.setValue(position)

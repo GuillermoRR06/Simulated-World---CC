@@ -42,7 +42,7 @@ class SimulationController(QObject):
         self.state = SimulationState.PREPARATION
 
         self.timer = QTimer()
-        self.timer.setInterval(500)
+        self.timer.setInterval(2000)
 
         self.timer.timeout.connect(
             self._advance_tick
@@ -100,6 +100,13 @@ class SimulationController(QObject):
     def _advance_tick(self):
 
         self.simulator.advance_tick()
+
+        for tick, message in self.simulator.events:
+
+            self.report_event(
+                message,
+                tick=tick
+            )
 
         self.tick_changed.emit(
             self.simulator.current_tick
@@ -244,9 +251,15 @@ class SimulationController(QObject):
             f"Velocidad: {ticks_per_second} ticks/s"
         )
 
-    def report_event(self, message: str):
+    def report_event(
+        self,
+        message: str,
+        tick: int | None = None
+    ):
 
-        tick = self.simulator.current_tick
+        if tick is None:
+
+            tick = self.simulator.current_tick
 
         self.log_message.emit(
             f"[Tick {tick:04d}] {message}"

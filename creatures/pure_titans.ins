@@ -5,5 +5,51 @@ vision 5
 lifespan 300
 
 start:
-    move(0, 1, 1)
+    if enemy_dist == -1 goto wander
+    if enemy_dist == 1 goto combat
+    goto chase
+
+chase:
+    dx = enemy_dx
+    dy = enemy_dy
+    target_x = x + dx
+    target_y = y + dy
+    if see(target_x, target_y) == GROUND goto advance
+    if see(target_x, target_y) == OBJECT and name(target_x, target_y) != "" goto destroy
+    goto wander
+
+advance:
+    move(dx, dy, 1)
+    goto start
+
+destroy:
+    attack(dx, dy, 40)
+    goto start
+
+combat:
+    if health < 160 goto feed
+    attack(enemy_dx, enemy_dy, 35)
+    goto start
+
+feed:
+    consume(enemy_dx, enemy_dy, 35, 12)
+    goto start
+
+wander:
+    direction = random % 8
+    attempts = 0
+
+search:
+    cell_index = direction + (direction >= 4)
+    dx = cell_index % 3 - 1
+    dy = cell_index / 3 - 1
+    if see(x + dx, y + dy) == GROUND goto explore
+    direction = (direction + 1) % 8
+    attempts = attempts + 1
+    if attempts < 8 goto search
+    wait(1)
+    goto start
+
+explore:
+    move(dx, dy, 1)
     goto start

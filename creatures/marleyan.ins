@@ -5,5 +5,108 @@ vision 4
 lifespan 200
 
 start:
-    move(-1, 0, 1)
-    goto start
+    last_alarm = -5
+    support_until = -1
+
+decide:
+    if enemy_dist == -1 goto peaceful
+    if health < 35 or enemies_near > allies_near + 2 goto retreat
+    if enemy_dist == 1 goto fight
+    if allies_near > 0 and tick - last_alarm >= 5 goto warn
+    goto pursue
+
+warn:
+    last_alarm = tick
+    roar("MARLEY_ATTACK")
+    goto decide
+
+fight:
+    attack(enemy_dx, enemy_dy, 30)
+    goto decide
+
+pursue:
+    dx = enemy_dx
+    dy = enemy_dy
+    if see(x + dx, y + dy) == GROUND goto step
+    heading_x = dx
+    heading_y = dy
+    minimum = 0
+    mode = 3
+    goto scan
+
+retreat:
+    dx = -enemy_dx
+    dy = -enemy_dy
+    if see(x + dx, y + dy) == GROUND goto step
+    heading_x = dx
+    heading_y = dy
+    minimum = 1
+    mode = 1
+    goto scan
+
+peaceful:
+    if last_roar == "MARLEY_ATTACK" and ally_dist != -1 goto remember_alert
+    goto peaceful_decide
+
+remember_alert:
+    support_until = tick + 2
+
+peaceful_decide:
+    if health < 90 and reserve_here >= 20 goto feed
+    if health >= 35 and tick <= support_until and ally_dist != -1 goto regroup
+    if health >= 100 and age >= 15 and total_allies < 10 and allies_near < 3 goto breed
+    mode = 0
+    goto neutral
+
+feed:
+    consume(0, 0, 20, 24)
+    goto decide
+
+breed:
+    mode = 2
+
+neutral:
+    heading_x = 0
+    heading_y = 0
+    minimum = 0
+
+scan:
+    direction = random % 8
+    attempts = 0
+
+search:
+    cell_index = direction + (direction >= 4)
+    dx = cell_index % 3 - 1
+    dy = cell_index / 3 - 1
+    if see(x + dx, y + dy) == GROUND and dx * heading_x + dy * heading_y >= minimum goto found
+    direction = (direction + 1) % 8
+    attempts = attempts + 1
+    if attempts < 8 goto search
+    if mode == 1 and enemy_dist == 1 goto fight
+    wait(1)
+    goto decide
+
+found:
+    if mode == 2 goto birth
+    goto step
+
+birth:
+    reproduce(dx, dy, 40)
+    goto decide
+
+step:
+    move(dx, dy, 1)
+    goto decide
+
+regroup:
+    if ally_dist == 1 goto hold
+    dx = ally_dx
+    dy = ally_dy
+    if see(x + dx, y + dy) != GROUND goto hold
+    say("Apoyando aliado")
+    move(dx, dy, 1)
+    goto decide
+
+hold:
+    wait(1)
+    goto decide

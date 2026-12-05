@@ -1,0 +1,3 @@
+object Supplies
+char S
+resource_max 120

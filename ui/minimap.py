@@ -77,6 +77,11 @@ class MiniMap(QWidget):
                 "wall": "#BFC2C5",
                 "tree": "#294C32",
                 "rock": "#777777",
+                "house": "#AC7355",
+                "tower": "#D0CFC2",
+                "gate": "#94663E",
+                "supplies": "#D7AB66",
+                "ruins": "#8C8271",
             }
 
             return QColor(
@@ -87,6 +92,9 @@ class MiniMap(QWidget):
 
         colors = {
             "grass": "#718640",
+            "road": "#A49E8B",
+            "farmland": "#D1B15B",
+            "devastated": "#79705C",
             "forest": "#466B39",
             "water": "#548EB5",
             "sand": "#C8B27D",

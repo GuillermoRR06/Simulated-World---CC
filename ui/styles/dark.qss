@@ -221,3 +221,33 @@ QProgressBar#ageBar::chunk {
     background-color: #C7AA6A;
     border-radius: 3px;
 }
+
+/* Pestañas del inspector */
+
+QTabWidget::pane {
+    border: 1px solid #405564;
+    background-color: #1C2B36;
+    border-radius: 4px;
+}
+
+QTabBar::tab {
+    background-color: #101D27;
+    color: #A9B8C0;
+    border: 1px solid #405564;
+    padding: 6px 10px;
+}
+
+QTabBar::tab:selected {
+    background-color: #355D4A;
+    color: #EEE8D5;
+    border-bottom: 2px solid #DCC79A;
+}
+
+QTabBar::tab:hover {
+    background-color: #354F60;
+}
+
+QScrollArea {
+    background-color: transparent;
+    border: none;
+}

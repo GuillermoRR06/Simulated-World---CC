@@ -1,0 +1,4 @@
+terrain Road
+char r
+resource_max 10
+regen 1

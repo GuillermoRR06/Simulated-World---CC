@@ -21,6 +21,9 @@ class Creature:
         if species.program is not None
         else None
         )
+        self.last_perceptions: dict[str, int | str] = {}
+
+        self.last_perception_tick: int | None = None
 
     def take_damage(self, amount: int):
         self.health = max(self.health - amount,0)

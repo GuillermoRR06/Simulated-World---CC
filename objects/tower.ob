@@ -1,0 +1,3 @@
+object Tower
+char U
+resource_max 350

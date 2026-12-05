@@ -1,0 +1,4 @@
+terrain Farmland
+char f
+resource_max 140
+regen 5
