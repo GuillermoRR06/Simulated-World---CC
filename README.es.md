@@ -11,7 +11,7 @@ Inspirado en el universo de **Attack on Titan** · Hecho en **Python** con **PyS
 ![POO](https://img.shields.io/badge/Paradigma-POO-8A2BE2)
 ![Licencia](https://img.shields.io/badge/Licencia-MIT-blue)
 
-🇪🇸 **Español** · [🇬🇧 English](README.en.md)
+🇪🇸 **Español** · [🇬🇧 English](README.md)
 
 </div>
 
