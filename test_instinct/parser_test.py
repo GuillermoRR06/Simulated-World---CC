@@ -2,44 +2,45 @@ from instinct.src.lexer.lexer import Lexer
 from instinct.src.nodes.nodes import DumpAst
 from instinct.src.parser.parser import Parser
 
-test_code = """ # uruk.ins
-creature Uruk
-faction isengard
-health 80
+test_code = """ # eren.ins
+creature Eren
+faction eldia
+health 150
 vision 6
-lifespan 400
+lifespan 800
 start:
-if health < 20 goto flee
-if enemy_dist == 1 goto bite
-if enemy_dist > 0 goto hunt
-if health > 70 and allies_near < 2 goto breed
-if allies_near > 3 goto celebrate
-wander:
+state = "walking"
+march:
+if state == "rumbling" goto stomp
+if tick > 300 goto begin_rumbling
+if enemy_dist == 1 goto punch
+if enemy_dist > 1 goto charge
 move(random % 3 - 1, random % 3 - 1, 1)
-goto start
-bite:
-consume(enemy_dx, enemy_dy, 15, 15)
-goto start
-hunt:
+goto march
+begin_rumbling:
+state = "rumbling"
+roar("Tatakae! Tatakae!")
+goto march
+stomp:
+if see(x + 1, y) == OBJECT goto smash
+move(1, 0, 3)
+goto march
+smash:
+if name(x + 1, y) == "Wall" goto break_wall
+wait(1)
+goto march
+break_wall:
+attack(1, 0, 200)
+goto march
+punch:
+attack(enemy_dx, enemy_dy, 30)
+goto march
+charge:
 move(enemy_dx, enemy_dy, 2)
-goto start
-flee:
-move(-enemy_dx, -enemy_dy, 3)
-goto start
-breed:
-# bred in the pits of Isengard
-if see(x, y + 1) != GROUND goto wander
-reproduce(0, 1, 30)
-goto start
-celebrate:
-say("meat is back on the menu")
-roar("we are the fighting Uruk-hai")
-goto start """
+goto march """
 
 lex = Lexer()
 tokens = lex.tokenize(test_code)
-print(tokens)
-
 pars = Parser(tokens)
 program = pars.parse()
 print("=== AST GENERADO CON ÉXITO ===")
