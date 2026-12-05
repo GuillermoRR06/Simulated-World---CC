@@ -1,39 +1,52 @@
 from instinct.src.lexer.lexer import Lexer
 from instinct.src.lexer.tokens import TokenType, Token
 
-codigo_prueba = """ # uruk.ins
-creature Uruk
-faction isengard
-health 80
-vision 6
-lifespan 400
+codigo_prueba = """ # # levi.ins
+creature Levi
+faction eldia
+health 120
+vision 7
+lifespan 600
 start:
-if health < 20 goto flee
-if enemy_dist == 1 goto bite
-if enemy_dist > 0 goto hunt
-if health > 70 and allies_near < 2 goto breed
-if allies_near > 3 goto celebrate
-wander:
-move(random % 3 - 1, random % 3 - 1, 1)
-goto start
-bite:
-consume(enemy_dx, enemy_dy, 15, 15)
-goto start
-hunt:
-move(enemy_dx, enemy_dy, 2)
-goto start
-flee:
+kills = 0
+home_x = x
+home_y = y
+patrol:
+if health < 30 goto retreat
+if enemy_dist == 1 goto slash
+if enemy_dist > 1 and enemy_dist <= 4 goto dash
+if roars_near > 0 and last_roar == "Sasageyo!" goto regroup
+if object_dist == 1 and name(x + object_dx, y + object_dy) == "Tree" goto cut
+if x != home_x or y != home_y goto return_home
+wait(2)
+goto patrol
+slash:
+attack(enemy_dx, enemy_dy, 35)
+kills = kills + 1
+if kills % 5 == 0 goto cheer
+goto patrol
+cheer:
+say("Tch. Filthy.")
+goto patrol
+dash:
+move(enemy_dx, enemy_dy, 3)
+goto patrol
+cut:
+consume(object_dx, object_dy, 20, 5)
+goto patrol
+regroup:
+move(ally_dx, ally_dy, 2)
+goto patrol
+retreat:
+roar("Retirada!")
 move(-enemy_dx, -enemy_dy, 3)
-goto start
-breed:
-# bred in the pits of Isengard
-if see(x, y + 1) != GROUND goto wander
-reproduce(0, 1, 3w0)
-goto start
-celebrate:
-say("meat is back on the menu")
-roar("we are the fighting Uruk-hai")
-goto start """
+goto patrol
+return_home:
+dx = (home_x > x) - (home_x < x)
+dy = (home_y > y) - (home_y < y)
+move(dx, dy, 1)
+goto patrol
+"""
 
 
 print("---TOKENIZANDO---")
@@ -41,4 +54,4 @@ lexer = Lexer()
 tokens = lexer.tokenize(codigo_prueba)
 for token in tokens:
     print(token)
-print("\n El token funciono correctamente")
+print("\n El lexer funciono correctamente")
