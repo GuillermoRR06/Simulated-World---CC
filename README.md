@@ -34,7 +34,7 @@ Inspired by the universe of **Attack on Titan** · Built in **Python** with **Py
 
 ## 🏰 What is this?
 
-**Attack on Instinct** is the implementation of the *Instinto* project from the Object-Oriented Programming course. It has three parts working together:
+**Attack on Instinct** is the implementation of the *Instinto* project from the Programming course. It has three parts working together:
 
 | | Part | What it does |
 |---|---|---|
