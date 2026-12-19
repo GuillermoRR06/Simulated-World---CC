@@ -1,6 +1,6 @@
 /* Fuente general. Los colores de base los aporta QPalette. */
 QWidget {
-    font-family: "Segoe UI";
+    font-family: "Inter";
     font-size: 13px;
 }
 
@@ -40,7 +40,7 @@ QLabel:disabled {
 }
 
 QLabel#tickLabel {
-    font-family: "Consolas";
+    font-family: "Noto Sans Mono";
     font-size: 16px;
     font-weight: bold;
     color: #DCC79A;
@@ -152,7 +152,7 @@ QPlainTextEdit {
     border: 1px solid #405563;
     border-radius: 4px;
     padding: 5px;
-    font-family: "Consolas";
+    font-family: "Noto Sans Mono";
     font-size: 12px;
     selection-background-color: #355D4A;
     selection-color: #FFFFFF;
@@ -169,7 +169,7 @@ QLabel#gameTitleLabel {
     color: #E8D9A8;
     font-size: 28px;
     font-weight: 700;
-    font-family: "Cinzel", "Georgia", serif;
+    font-family: "Cormorant Garamond";
     letter-spacing: 3px;
     padding: 4px 0px 8px 0px;
 }
@@ -177,14 +177,14 @@ QLabel#gameTitleLabel {
 QLabel#stateLabel {
     color: #EEE8D5;
     font-size: 14px;
-    font-family: "Segoe UI";
+    font-family: "Inter";
 }
 
 QLabel#tickLabel {
     color: #F2D479;
     font-size: 22px;
     font-weight: bold;
-    font-family: "Consolas";
+    font-family: "Noto Sans Mono";
 }
 
 /* CREATURE INSPECTOR */

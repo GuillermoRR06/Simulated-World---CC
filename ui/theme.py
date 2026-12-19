@@ -1,33 +1,41 @@
 from pathlib import Path
+import warnings
 
-from PySide6.QtGui import QColor, QPalette,QFontDatabase, QFont
+from PySide6.QtGui import QColor, QPalette, QFontDatabase, QFont
 from PySide6.QtWidgets import QApplication
 
 
+_FONT_FILES = (
+    "Inter-Regular.ttf",
+    "Inter-Bold.ttf",
+    "CormorantGaramond-Bold.ttf",
+    "NotoSansMono-Regular.ttf",
+    "NotoSansMono-Bold.ttf",
+)
+
+
+def _load_fonts() -> None:
+    """Registra las fuentes incluidas con el proyecto."""
+    fonts_dir = Path(__file__).resolve().parents[1] / "assets" / "fonts"
+
+    for filename in _FONT_FILES:
+        font_path = fonts_dir / filename
+        font_id = QFontDatabase.addApplicationFont(str(font_path))
+
+        if font_id == -1:
+            warnings.warn(
+                f"No se pudo cargar la fuente: {font_path}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
 
 def apply_theme(app: QApplication) -> None:
     """Aplica el tema de la interfaz después de crear QApplication."""
-
-
-    fonts_dir = (
-        Path(__file__).resolve().parent
-        / "assets"
-        / "fonts"
-    )
-    
-    title_font_path = fonts_dir / "Cinzel-Bold.ttf"
-    
-    if title_font_path.exists():
-        QFontDatabase.addApplicationFont(
-            str(title_font_path)
-        )
-    
-    app.setFont(
-        QFont("Segoe UI", 10)
-    )
+    _load_fonts()
 
     app.setStyle("Fusion")
+    app.setFont(QFont("Inter", 10))
 
     palette = QPalette()
     role = QPalette.ColorRole
