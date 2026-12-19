@@ -1,0 +1,32 @@
+# Default: normalize text in the repository and check it out with LF.
+* text=auto eol=lf
+
+# Source code, documentation and configuration.
+*.py   text eol=lf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.qss  text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.sh   text eol=lf
+
+# INSTINCT source files and textual world definitions.
+*.ins  text eol=lf
+*.map  text eol=lf
+*.te   text eol=lf
+*.ob   text eol=lf
+
+# Windows batch scripts, if added.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Graphics and fonts: preserve the original bytes.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.ttf  binary
+*.otf  binary
