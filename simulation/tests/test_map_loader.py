@@ -1,6 +1,9 @@
+from pathlib import Path
 from simulation.loaders.terrain_loader import (
     TerrainLoader
 )
+
+ROOT = Path(__file__).resolve().parents[2]
 
 from simulation.loaders.object_loader import (
     ObjectLoader
@@ -21,7 +24,7 @@ catalog = ResourceCatalog()
 terrain_loader = TerrainLoader()
 
 grass = terrain_loader.load(
-    "terrains/grass.te"
+    str(ROOT / "terrains/grass.te")
 )
 
 catalog.add_terrain(
@@ -32,7 +35,7 @@ catalog.add_terrain(
 object_loader = ObjectLoader()
 
 rock = object_loader.load(
-    "objects/rock.ob"
+    str(ROOT / "objects/rock.ob")
 )
 
 catalog.add_object(
@@ -46,7 +49,7 @@ map_loader = MapLoader(
 
 
 map_definition = map_loader.load(
-    "maps/plain_with_rocks.map"
+    str(ROOT / "simulation/tests/fixtures/maps/plain_with_rocks.map")
 )
 
 

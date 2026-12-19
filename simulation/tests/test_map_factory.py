@@ -1,14 +1,17 @@
+from pathlib import Path
 from simulation.loaders.terrain_loader import TerrainLoader
 from simulation.loaders.object_loader import ObjectLoader
 from simulation.loaders.resource_catalog import ResourceCatalog
 from simulation.loaders.map_loader import MapLoader
 from simulation.loaders.map_factory import MapFactory
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 catalog = ResourceCatalog()
 
-grass = TerrainLoader().load("terrains/grass.te")
-rock = ObjectLoader().load("objects/rock.ob")
+grass = TerrainLoader().load(str(ROOT / "terrains/grass.te"))
+rock = ObjectLoader().load(str(ROOT / "objects/rock.ob"))
 
 catalog.add_terrain(grass)
 catalog.add_object(rock)
@@ -17,7 +20,7 @@ catalog.add_object(rock)
 map_loader = MapLoader(catalog)
 
 map_definition = map_loader.load(
-    "maps/plain_with_rocks.map"
+    str(ROOT / "simulation/tests/fixtures/maps/plain_with_rocks.map")
 )
 
 

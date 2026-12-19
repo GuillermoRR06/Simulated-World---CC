@@ -1,10 +1,13 @@
+from pathlib import Path
 from simulation.loaders.terrain_loader import TerrainLoader
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 loader = TerrainLoader()
 
 terrain = loader.load(
-    "terrains/grass.te"
+    str(ROOT / "terrains/grass.te")
 )
 
 

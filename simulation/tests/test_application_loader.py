@@ -1,9 +1,13 @@
+from pathlib import Path
 from simulation.loaders.application_loader import ApplicationLoader
 
+ROOT = Path(__file__).resolve().parents[2]
 
-loader = ApplicationLoader()
+
+loader = ApplicationLoader(str(ROOT))
 
 loader.load()
+assert not loader.errors, loader.errors
 
 
 # Test 1: cargar terrenos
@@ -27,7 +31,7 @@ assert rock.name == "Rock"
 assert len(loader.maps) > 0
 
 assert any(
-    map_definition.name == "Plain with rocks"
+    map_definition.name == "Distrito de Trost"
     for map_definition in loader.maps
 )
 

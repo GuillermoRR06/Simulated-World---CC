@@ -28,9 +28,11 @@ with TemporaryDirectory() as directory:
 
     # Copiar los recursos existentes
 
-    for name in ("terrains", "objects", "maps"):
+    for name in ("terrains", "objects"):
 
         copytree(root / name, folder / name)
+
+    copytree(Path(__file__).resolve().parent / "fixtures" / "maps", folder / "maps")
 
     creatures = folder / "creatures"
 

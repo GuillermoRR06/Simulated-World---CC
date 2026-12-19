@@ -1,10 +1,13 @@
+from pathlib import Path
 from simulation.loaders.object_loader import ObjectLoader
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 loader = ObjectLoader()
 
 rock = loader.load(
-    "objects/rock.ob"
+    str(ROOT / "objects/rock.ob")
 )
 
 
