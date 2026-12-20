@@ -8,10 +8,12 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtGui import (
     QBrush,
+    QTransform,
     QPen,
     QColor,
     QFont,
     QFontMetrics,
+    QGuiApplication,
 )
 from .asset_manager import AssetManager
 from .terrain_autotile import is_road_surface, road_mask, road_asset_name
@@ -57,10 +59,7 @@ class WorldView(QGraphicsView):
             self.scene
         )
 
-        self.setAlignment(
-            Qt.AlignmentFlag.AlignLeft
-            | Qt.AlignmentFlag.AlignTop
-        )
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.assets = AssetManager()
 
@@ -90,19 +89,34 @@ class WorldView(QGraphicsView):
         self._animation.valueChanged.connect(self._animate_frame)
         self._animation.finished.connect(self._finish_animation)
 
-        self.draw_world()
-
-        self._min_zoom = 0.5
-        
-        self._max_zoom = 3.0
-        
         self._pan_last_pos = None
-        
+
         self.setTransformationAnchor(
             QGraphicsView.ViewportAnchor.AnchorUnderMouse
         )
-        
         self.setMouseTracking(True)
+
+        self.draw_world()
+        self.reset_view()
+
+    @property
+    def _min_zoom(self) -> float:
+        # Usar el viewport sin barras evita que su aparición o desaparición
+        # cambie el límite mientras hacemos zoom. Un píxel adicional cubre
+        # posibles redondeos de la posición de las barras de desplazamiento.
+        size = self.maximumViewportSize()
+        width = self.world.width * self.cell_size
+        height = self.world.height * self.cell_size
+        return max(
+            max(1, size.width() + 1) / width,
+            max(1, size.height() + 1) / height,
+        )
+
+    @property
+    def _max_zoom(self) -> float:
+        # En mapas pequeños sigue siendo posible acercarse después de cubrir
+        # toda la ventana.
+        return max(3.0, 3.0 * self._min_zoom)
 
 
     def draw_world(
@@ -112,12 +126,13 @@ class WorldView(QGraphicsView):
     ):
         # El terreno se dibuja una sola vez por mapa.
         if not self._terrain_ready:
-            # Margin lets tall sprites remain visible at the map edges.
-            pad = self.cell_size if self.USE_LARGER_SPRITES else 0
+            # La cámara solo puede navegar por los límites del terreno.
+            # Los sprites pueden ocupar más de una casilla; el viewport
+            # recorta las partes que queden fuera del área visible.
             self.scene.setSceneRect(
-                -pad, -pad,
-                self.world.width * self.cell_size + 2 * pad,
-                self.world.height * self.cell_size + 2 * pad,
+                0, 0,
+                self.world.width * self.cell_size,
+                self.world.height * self.cell_size,
             )
             self._draw_terrain()
             self._terrain_ready = True
@@ -839,14 +854,20 @@ class WorldView(QGraphicsView):
     def wheelEvent(self, event):
 
         delta = event.angleDelta().y()
+        steps = delta / 120.0
 
-        if delta == 0:
+        # Algunos dispositivos de precision solo ofrecen desplazamiento
+        # en pixeles. En X11, Qt recomienda utilizar el delta angular.
+        if delta == 0 and QGuiApplication.platformName() != "xcb":
+            steps = event.pixelDelta().y() / 40.0
+
+        if steps == 0:
             super().wheelEvent(event)
             return
 
         current_zoom = self.transform().m11()
 
-        factor = 1.2 ** (delta / 120)
+        factor = 1.2 ** steps
 
         target_zoom = current_zoom * factor
 
@@ -857,12 +878,15 @@ class WorldView(QGraphicsView):
 
         real_factor = target_zoom / current_zoom
 
-        self.scale(
-            real_factor,
-            real_factor
-        )
+        if target_zoom != current_zoom:
+            self.scale(
+                real_factor,
+                real_factor
+            )
 
-        self.view_changed.emit()
+            # Solicitar el redibujado de la vista tras cambiar la escala.
+            self.viewport().update()
+            self.view_changed.emit()
 
         event.accept()
 
@@ -908,11 +932,13 @@ class WorldView(QGraphicsView):
 
     def reset_view(self):
 
-        self.resetTransform()
+        zoom = max(1.0, self._min_zoom)
+        self.setTransform(QTransform.fromScale(zoom, zoom))
 
         self.centerOn(
             self.sceneRect().center()
         )
+        self.viewport().update()
         self.view_changed.emit()
 
     def _draw_sprite(
@@ -961,7 +987,18 @@ class WorldView(QGraphicsView):
         self.view_changed.emit()
 
     def resizeEvent(self, event):
-    
+
         super().resizeEvent(event)
-    
+
+        if getattr(self, "_terrain_ready", False):
+            current = self.transform().m11()
+            target = max(self._min_zoom, min(self._max_zoom, current))
+
+            if target != current:
+                center = self.mapToScene(self.viewport().rect().center())
+                factor = target / current
+                self.scale(factor, factor)
+                self.centerOn(center)
+                self.viewport().update()
+
         self.view_changed.emit()
