@@ -41,18 +41,18 @@ def apply_theme(app: QApplication) -> None:
     role = QPalette.ColorRole
 
     colors = {
-        role.Window: "#101820",
-        role.WindowText: "#EEE8D5",
-        role.Base: "#101D27",
-        role.AlternateBase: "#1C2B36",
-        role.Text: "#EEE8D5",
-        role.Button: "#283E4C",
-        role.ButtonText: "#EEE8D5",
-        role.Highlight: "#355D4A",
+        role.Window: "#0C131A",
+        role.WindowText: "#E8E1D0",
+        role.Base: "#101C25",
+        role.AlternateBase: "#15232D",
+        role.Text: "#E8E1D0",
+        role.Button: "#243744",
+        role.ButtonText: "#E8E1D0",
+        role.Highlight: "#365B50",
         role.HighlightedText: "#FFFFFF",
         role.ToolTipBase: "#263A47",
-        role.ToolTipText: "#EEE8D5",
-        role.Light: "#506572",
+        role.ToolTipText: "#E8E1D0",
+        role.Light: "#48606D",
         role.Midlight: "#3B515F",
         role.Mid: "#243744",
         role.Dark: "#0C141B",
@@ -65,7 +65,7 @@ def apply_theme(app: QApplication) -> None:
     disabled = QPalette.ColorGroup.Disabled
 
     for color_role in (role.WindowText, role.Text, role.ButtonText):
-        palette.setColor(disabled, color_role, QColor("#83939F"))
+        palette.setColor(disabled, color_role, QColor("#98ABB4"))
 
     palette.setColor(disabled, role.Highlight, QColor("#293B46"))
     palette.setColor(disabled, role.HighlightedText, QColor("#A9B8C0"))

@@ -21,6 +21,7 @@ class Creature:
         if species.program is not None
         else None
         )
+        self.last_action: str | None = None
         self.last_perceptions: dict[str, int | str] = {}
 
         self.last_perception_tick: int | None = None
