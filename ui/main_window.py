@@ -176,10 +176,10 @@ class MainWindow(QMainWindow):
         # --------------------------------
 
         self.minimap = MiniMap(
-            self.world_view
+            self.world_view, self.available_species
         )
 
-        minimap_panel = QGroupBox("Minimapa")
+        minimap_panel = QGroupBox("Minimapa táctico")
 
         minimap_layout = QVBoxLayout(
             minimap_panel
@@ -333,7 +333,7 @@ class MainWindow(QMainWindow):
         )
 
         self.world_view.view_changed.connect(
-            self.minimap.update
+            self.minimap.sync_view
         )
 
     def _log_event(self, tick, kind, text, actor, target):
@@ -360,6 +360,7 @@ class MainWindow(QMainWindow):
         self.world_view.draw_world()
 
     def _population_changed(self):
+        self.minimap.refresh()
     
         self._refresh_header()
     
@@ -383,6 +384,8 @@ class MainWindow(QMainWindow):
     
     def _update_tick(self, tick: int):
         self._population_changed()
+        if tick:
+            self.minimap.show_events(self.controller.simulator.actions)
 
         if tick == 0:
         

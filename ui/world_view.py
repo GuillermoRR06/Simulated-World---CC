@@ -15,7 +15,10 @@ from PySide6.QtGui import (
     QFontMetrics,
     QGuiApplication,
 )
+from . import ramparts
 from .asset_manager import AssetManager
+from .ground_detail import add_ground_detail
+from .architecture import plan
 from .terrain_autotile import is_road_surface, road_mask, road_asset_name
 from .fortification_autotile import is_fortification, wall_mask, fortification_asset_name
 from .sprite_animation import SpritePose, frame_index
@@ -30,8 +33,12 @@ from simulation.model.communication_event import CommunicationEvent
 
 class WorldView(QGraphicsView):
 
+    USE_ARCHITECTURE = True
+    USE_GROUND_DETAIL = True
+    LANDSCAPE_SEED = 71
     USE_SOFT_GRASS = True  # False to use your existing grass.png
     USE_AUTOTILE_ROADS = True  # False to use your existing road.png
+    USE_RAMPARTS = True
     USE_AUTOTILE_WALLS = True  # False to use original wall/tower/gate PNGs
     USE_ENTITY_SHADOWS = True
     USE_LARGER_SPRITES = True
@@ -65,6 +72,7 @@ class WorldView(QGraphicsView):
 
         # Cache de representaciones graficas, no de estados del mundo.
         self._terrain_ready = False
+        self._rampart_cache = {}
         self._object_items = {}
         self._object_visual_names = {}
         self._creature_items = {}
@@ -134,6 +142,9 @@ class WorldView(QGraphicsView):
                 self.world.width * self.cell_size,
                 self.world.height * self.cell_size,
             )
+            self._low_sections = ramparts.low_sections(self.world)
+            self._revealed = set()
+            self._architecture = plan(self.world, self.LANDSCAPE_SEED) if self.USE_ARCHITECTURE else {}
             self._draw_terrain()
             self._terrain_ready = True
 
@@ -221,6 +232,7 @@ class WorldView(QGraphicsView):
             if not animate and creature not in self._motion and pose.action == "idle":
                 self._show_sprite_frame(creature, 0)
 
+        self._reveal_units()
         # Los efectos no dependen de que haya criaturas desplazandose.
         if animate:
             self._create_combat_effects(combat_events)
@@ -266,6 +278,7 @@ class WorldView(QGraphicsView):
             )
             self._update_depth(item, creature=True)
 
+        self._reveal_units()
         for creature, pose in self._sprite_poses.items():
             self._show_sprite_frame(creature, t)
 
@@ -532,6 +545,9 @@ class WorldView(QGraphicsView):
                     if item is None:
                         self._draw_sprite("terrain", "road", screen_x, screen_y, 0.1)
 
+        if self.USE_GROUND_DETAIL:
+            add_ground_detail(self.scene, self.world, size, self.LANDSCAPE_SEED)
+
     def _sync_objects(self, animate=False):
         objects = {
             (x, y): cell.world_object
@@ -564,22 +580,60 @@ class WorldView(QGraphicsView):
                 _, old_item = previous
                 self.scene.removeItem(old_item)
 
-            item = self._create_visual(
-                "object", name, obj.char,
-                QColor("#666666"), 1,
-            )
+            if isinstance(name, tuple):
+                item = self._rampart_item(name)
+            else:
+                item = self._create_visual(
+                    "object", name, obj.char, QColor("#666666"), 1,
+                )
             item.setPos(x * self.cell_size, y * self.cell_size)
             self._update_depth(item)
             self._object_items[position] = (obj, item)
             self._object_visual_names[position] = name
 
     def _object_asset_name(self, obj, x, y):
+        variant = self._architecture.get((obj.name.lower(), x, y))
+        if variant is not None:
+            return variant
         if self.USE_AUTOTILE_WALLS and is_fortification(obj):
+            if self.USE_RAMPARTS:
+                return ramparts.key(self.world, obj, x, y, self._low_sections)
             name = fortification_asset_name(obj.name, wall_mask(self.world, x, y))
             # Preserve original assets as fallback if a variant is missing.
             if self.assets.get("object", name, self.cell_size) is not None:
                 return name
         return obj.name
+
+    def _rampart_item(self, key):
+        size = self.cell_size
+        if key not in self._rampart_cache:
+            self._rampart_cache[key] = ramparts.paint(*key, size)
+        pixmap = self._rampart_cache[key]
+        group = QGraphicsItemGroup()
+        self.scene.addItem(group)
+        if self.USE_ENTITY_SHADOWS:
+            shadow = self.scene.addRect(0, size*.93, size, size*.19,
+                                        QPen(Qt.PenStyle.NoPen), QBrush(QColor(39, 31, 25, 80)))
+            group.addToGroup(shadow)
+            shadow.setZValue(-1)
+        sprite = self.scene.addPixmap(pixmap)
+        sprite.setPos(0, size - pixmap.height())
+        group.addToGroup(sprite)
+        return group
+
+    def _reveal_units(self):
+        if not self.USE_RAMPARTS:
+            return
+        size = self.cell_size
+        behind = set()
+        for item, _ in self._creature_items.values():
+            for x in (int(item.x()/size+.12), int(item.x()/size+.88)):
+                behind.add((x, round(item.y()/size)+1))
+        for pos in behind | self._revealed:
+            if isinstance(self._object_visual_names.get(pos), tuple):
+                item = self._object_items[pos][1]
+                item.setOpacity(.42 if pos in behind and item.boundingRect().top() < 0 else 1.)
+        self._revealed = behind
 
     def _update_depth(self, item, creature=False):
         item.setZValue(depth_z(item.pos().y(), self.cell_size,
