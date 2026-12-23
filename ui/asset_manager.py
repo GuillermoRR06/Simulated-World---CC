@@ -3,6 +3,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 
+from . import architecture
 from .sprite_animation import FRAME_SIZE, DIRECTIONS, ACTIONS, SHEETS, sheet_rect
 
 from .terrain_autotile import ROAD_MASKS, road_asset_name
@@ -58,6 +59,12 @@ class AssetManager:
     ) -> QPixmap | None:
         if size <= 0:
             raise ValueError("Image size must be positive")
+
+        if category == "object" and name in architecture.SCALES:
+            key = (name, size)
+            if key not in self._cache:
+                self._cache[key] = architecture.render(name, size)
+            return self._cache[key]
 
         relative_path = self._files.get(
             (category, name.lower())

@@ -1,9 +1,14 @@
 """Pure visual geometry. Never changes world coordinates or collisions."""
 
+ARCHITECTURE_SCALES = {"house_residence": 1.55, "house_shop": 1.48, "house_warehouse": 1.47,
+          "house_stable": 1.42, "supplies_stall": 1.04, "supplies_cart": .95,
+          "supplies_well": 1.02}
+
 FOOT = 0.94
 FORTIFICATIONS = frozenset(('wall', 'tower', 'gate'))
 OBJECT_SCALES = {'house': 1.65, 'tree': 1.45, 'ruins': 1.18,
                  'rock': 0.95, 'supplies': 0.86}
+OBJECT_SCALES.update(ARCHITECTURE_SCALES)
 CREATURE_SCALES = {'puretitan': 1.30, 'pure_titan': 1.30,
                    'eldian': 0.90, 'marleyan': 0.90}
 
@@ -38,7 +43,7 @@ def shadow_rect(category, name, cell_size):
     else:
         width, height = {'house': (1.13, 0.28), 'tree': (0.78, 0.25),
                          'ruins': (0.88, 0.22), 'rock': (0.75, 0.20),
-                         'supplies': (0.72, 0.18)}.get(name.lower(), (0.74, 0.20))
+                         'supplies': (0.72, 0.18)}.get(name.lower().split('_', 1)[0], (0.74, 0.20))
     return ((1.0 - width) * cell_size / 2, (FOOT - height / 2) * cell_size,
             width * cell_size, height * cell_size)
 

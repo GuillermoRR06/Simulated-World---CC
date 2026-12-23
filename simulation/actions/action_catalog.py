@@ -19,6 +19,7 @@ class ActionCatalog:
     def __init__(self):
 
         self._actions = {}
+        self.on_action = None
         self.combat_events: list[CombatEvent] = []
         self.communication_events: list[CommunicationEvent] = []
 
@@ -128,6 +129,7 @@ class ActionCatalog:
                 world, creature, args[0], args[1]
             )
 
+        origin = (creature.x, creature.y)
         result = action.execute(world, creature, *args)
 
         if snapshot is not None:
@@ -142,6 +144,11 @@ class ActionCatalog:
             self.communication_events.append(
                 CommunicationEvent("roar", (result.x, result.y), result.value)
             )
+
+        if self.on_action is not None:
+            combat = self.combat_events[-1] if snapshot is not None else None
+            target = snapshot.target_object if snapshot and snapshot.target_kind == "creature" else None
+            self.on_action(name, creature, origin, result, combat, target)
 
         return result
 

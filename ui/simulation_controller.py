@@ -24,6 +24,8 @@ class SimulationController(QObject):
     tick_changed = Signal(int)
     world_changed = Signal(object)
     log_message = Signal(str)
+    journal = Signal(int, str, str, object, object)
+    population_changed = Signal()
 
     def __init__(
         self,
@@ -47,6 +49,10 @@ class SimulationController(QObject):
         self.timer.timeout.connect(
             self._advance_tick
         )
+
+    @property
+    def map_name(self) -> str:
+        return self._active_map.name
 
     def start(self):
 
@@ -99,14 +105,49 @@ class SimulationController(QObject):
 
     def _advance_tick(self):
 
-        self.simulator.advance_tick()
+        sim = self.simulator
+        initial = sim.world.get_creatures()
+        # Recoger los hechos durante el turno y publicarlos tras completarlo.
+        records = []
+        born = []
 
-        for tick, message in self.simulator.events:
+        def observe(name, actor, origin, result, combat, target):
+            if previous is not None:
+                previous(name, actor, origin, result, combat, target)
+            if name == "move" and origin != (actor.x, actor.y):
+                records.append(("Movimiento", f"{origin} → ({actor.x}, {actor.y})", actor, None))
+            elif combat:
+                attack = name == "attack"
+                kind = "Combate" if attack else "Consumo"
+                verb = "atacó" if attack else "consumió"
+                unit = "PV" if target else "recursos"
+                text = f"{verb} en {combat.target} · {combat.target_change:+d} {unit}"
+                records.append((kind, text, actor, target))
+            elif name in ("say", "roar"):
+                speech = f"dice «{result}»" if name == "say" else f"ruge «{result.value}»"
+                records.append(("Comunicación", speech, actor, None))
+            elif name == "reproduce" and isinstance(result, Creature):
+                born.append(result)
+                records.append(("Nacimiento", f"nació en ({result.x}, {result.y})", result, actor))
 
-            self.report_event(
-                message,
-                tick=tick
-            )
+        previous = sim.actions.on_action
+        sim.actions.on_action = observe
+        try:
+            sim.advance_tick()
+        finally:
+            sim.actions.on_action = previous
+
+        for tick, message in sim.events:
+            self.log_message.emit(f"[Tick {tick:04d}] {message}")
+            # Los mensajes de voz ya están en records, con su emisor real.
+            if " dice: " not in message and " ruge: " not in message:
+                records.append(("Error", message, None, None))
+        for creature in [*initial, *born]:
+            if creature.x is None:
+                reason = "por edad" if creature.age >= creature.species.lifespan else "sin vida"
+                records.append(("Muerte", reason, creature, None))
+        for record in records:
+            self.journal.emit(sim.current_tick, *record)
 
         self.tick_changed.emit(
             self.simulator.current_tick
@@ -152,9 +193,10 @@ class SimulationController(QObject):
         )
 
         self.report_event(
-            f"{species.name} colocado en ({x}, {y})"
+            f"colocado en ({x}, {y})", actor=creature
         )
 
+        self.population_changed.emit()
         return creature
 
 
@@ -178,10 +220,11 @@ class SimulationController(QObject):
         if creature is not None:
         
             self.report_event(
-                f"{creature.species.name} eliminado "
-                f"de ({x}, {y})"
+                f"retirado de ({x}, {y})", actor=creature
             )
     
+        if creature is not None:
+            self.population_changed.emit()
         return creature
 
 
@@ -232,7 +275,7 @@ class SimulationController(QObject):
 
     def set_speed(
         self,
-        ticks_per_second: int
+        ticks_per_second: float
     ):
         if ticks_per_second <= 0:
             raise ValueError(
@@ -254,13 +297,16 @@ class SimulationController(QObject):
     def report_event(
         self,
         message: str,
-        tick: int | None = None
+        tick: int | None = None, actor=None
     ):
 
         if tick is None:
 
             tick = self.simulator.current_tick
 
+        kind = "Error" if message.startswith("ERROR") else "Sistema"
+        self.journal.emit(tick, kind, message, actor, None)
+        prefix = f"{actor.species.name} " if actor else ""
         self.log_message.emit(
-            f"[Tick {tick:04d}] {message}"
+            f"[Tick {tick:04d}] {prefix}{message}"
         )

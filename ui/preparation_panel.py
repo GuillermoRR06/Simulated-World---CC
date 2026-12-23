@@ -19,6 +19,7 @@ from simulation.model.map_definition import MapDefinition
 from simulation.model.species import Species
 
 from .asset_manager import AssetManager
+from .unit_panels import UnitCards, faction_label
 
 class PreparationPanel(QGroupBox):
 
@@ -50,14 +51,15 @@ class PreparationPanel(QGroupBox):
         available_species: list[Species]
     ):
         layout = QFormLayout(self)
+        self.setMinimumWidth(236)
+        layout.setContentsMargins(7, 5, 7, 6)
+        layout.setVerticalSpacing(4)
 
         self._build_species_list(
             available_species)
 
 
-        layout.addRow(
-            QLabel("Unidades:")
-        )
+
         layout.addRow(
             self.species_list
         )
@@ -197,9 +199,12 @@ class PreparationPanel(QGroupBox):
             QAbstractItemView.SelectionMode.SingleSelection
         )
 
-        self.species_list.setIconSize(QSize(40, 40))
-        self.species_list.setSpacing(3)
-        self.species_list.setMinimumHeight(180)
+        self.species_list.setAccessibleName("Unidades")
+        self.species_list.setMouseTracking(True)
+        self.species_list.setItemDelegate(UnitCards(self.species_list))
+        self.species_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.species_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.species_list.setMinimumHeight(68)
 
         for species in available_species:
             item = QListWidgetItem(species.name)
@@ -209,12 +214,16 @@ class PreparationPanel(QGroupBox):
                 species,
             )
 
-            item.setSizeHint(QSize(0, 52))
+            item.setSizeHint(QSize(0, 62))
+            item.setToolTip(
+                f"{species.name} · {faction_label(species.faction)}\n"
+                f"Vida inicial: {species.initial_health} PV · Visión: {species.vision} casillas"
+            )
 
             pixmap = self.assets.get(
                 "creature",
                 species.name,
-                40,
+                44,
             )
 
             if pixmap is not None:
