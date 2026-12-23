@@ -152,6 +152,8 @@ class SimulationEnvironment(RuntimeEnvironment):
                 None
             ) from error
 
+        self.context.creature.last_action = name
+
         if self.emit_event is not None:
 
             creature = self.context.creature

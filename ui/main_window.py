@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QGroupBox,
-    QComboBox,
+    QSlider, QMessageBox, QSizePolicy,
     QGridLayout,
 
 )
@@ -16,8 +16,10 @@ from .simulation_controller import (
     SimulationController,
     SimulationState,
 )
+from .theme_icons import button_icon, mark
 from .world_view import WorldView
 from .preparation_panel import PreparationPanel
+from .unit_panels import PopulationPanel
 
 from simulation.model.map_definition import (
     MapDefinition
@@ -32,6 +34,7 @@ from simulation.model.creature import Creature
 from .minimap import MiniMap
 
 class MainWindow(QMainWindow):
+    SPEEDS = (0.5, 1, 2, 5, 10, 15, 20, 30)
 
     def __init__(
         self,
@@ -61,6 +64,7 @@ class MainWindow(QMainWindow):
     
         self._build_ui()
         self._connect_signals()
+        self._update_state(self.controller.state)
 
     def _build_ui(self):
 
@@ -74,7 +78,8 @@ class MainWindow(QMainWindow):
             central_widget
         )
 
-        main_layout.setSpacing(8)
+        main_layout.setContentsMargins(10, 6, 10, 10)
+        main_layout.setSpacing(10)
 
         main_layout.setColumnStretch(0, 1)
         main_layout.setColumnStretch(1, 4)
@@ -86,55 +91,45 @@ class MainWindow(QMainWindow):
         # Información
         # --------------------------------
 
-        top_layout = QHBoxLayout()
-        
-        self.state_label = QLabel(
-            "Estado: PREPARATION"
-        )
-        self.state_label.setObjectName(
-            "stateLabel"
-        )
-        
-        self.title_label = QLabel(
-            "INSTINCT"
-        )
-        self.title_label.setObjectName(
-            "gameTitleLabel"
-        )
-        self.title_label.setAlignment(
-            Qt.AlignmentFlag.AlignCenter
-        )
-        
-        self.tick_label = QLabel(
-            "Tick: 0"
-        )
-        self.tick_label.setObjectName(
-            "tickLabel"
-        )
-        self.tick_label.setAlignment(
-            Qt.AlignmentFlag.AlignRight
-            | Qt.AlignmentFlag.AlignVCenter
-        )
-        
-        top_layout.addWidget(
-            self.state_label,
-            1
-        )
-        
-        top_layout.addWidget(
-            self.title_label,
-            2
-        )
-        
-        top_layout.addWidget(
-            self.tick_label,
-            1
-        )
-        
-        main_layout.addLayout(
-            top_layout,
-            0, 0, 1, 3
-        )
+        header = QWidget()
+        header.setObjectName("topBand")
+        top = QHBoxLayout(header)
+        top.setContentsMargins(14, 5, 14, 6)
+
+        left = QHBoxLayout()
+        emblem = QLabel()
+        emblem.setPixmap(mark("compass", 36, "#D8B875"))
+        left.addWidget(emblem)
+        location = QVBoxLayout()
+        location.setSpacing(1)
+        self.map_label = QLabel()
+        self.map_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.map_label.setObjectName("mapName")
+        self.map_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.state_label = QLabel()
+        self.state_label.setObjectName("stateLabel")
+        location.addWidget(self.map_label)
+        location.addWidget(self.state_label)
+        left.addLayout(location, 1)
+        top.addLayout(left, 1)
+
+        self.title_label = QLabel("INSTINCT")
+        self.title_label.setObjectName("gameTitleLabel")
+        self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        top.addWidget(self.title_label)
+
+        right = QVBoxLayout()
+        right.setSpacing(1)
+        self.tick_label = QLabel()
+        self.tick_label.setObjectName("tickLabel")
+        self.population_label = QLabel()
+        self.population_label.setObjectName("population")
+        for label in (self.tick_label, self.population_label):
+            label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            right.addWidget(label)
+        top.addLayout(right, 1)
+        main_layout.addWidget(header, 0, 0, 1, 3)
+
         # --------------------------------
         # Panel de preparación
         # --------------------------------
@@ -144,10 +139,13 @@ class MainWindow(QMainWindow):
             self.available_species
         )
 
-        main_layout.addWidget(
-            self.preparation_panel,
-            1, 0
-        )
+        sidebar = QVBoxLayout()
+        sidebar.setSpacing(6)
+        sidebar.addWidget(self.preparation_panel, 1)
+        self.population_panel = PopulationPanel(self.available_species)
+        sidebar.addWidget(self.population_panel, 0)
+        main_layout.addLayout(sidebar, 1, 0)
+        self._refresh_header()
 
         # --------------------------------
         # Mapa principal
@@ -178,10 +176,10 @@ class MainWindow(QMainWindow):
         # --------------------------------
 
         self.minimap = MiniMap(
-            self.world_view
+            self.world_view, self.available_species
         )
 
-        minimap_panel = QGroupBox("Minimapa")
+        minimap_panel = QGroupBox("Minimapa táctico")
 
         minimap_layout = QVBoxLayout(
             minimap_panel
@@ -201,105 +199,101 @@ class MainWindow(QMainWindow):
         # Controles
         # --------------------------------
 
-        controls_layout = QHBoxLayout()
-
-
-        self.start_button = QPushButton(
-            "Start"
-        )
+        bar = QWidget()
+        bar.setObjectName("playback")
+        controls = QHBoxLayout(bar)
+        controls.setContentsMargins(8, 6, 8, 6)
+        controls.setSpacing(8)
+        self.center_button = QPushButton(button_icon("center"), "Centrar cámara")
+        self.start_button = QPushButton()
         self.start_button.setObjectName("startButton")
-
-        self.pause_button = QPushButton(
-            "Pause"
-        )
-
-        self.step_button = QPushButton(
-            "Step"
-        )
-
-        self.reset_button = QPushButton(
-            "Reset"
-        )
+        self.start_button.setMinimumWidth(124)
+        self.step_button = QPushButton(button_icon("step"), "Avanzar")
+        self.step_button.setToolTip("Avanzar exactamente un tick")
+        self.reset_button = QPushButton(button_icon("reset", "#F4B6AA"), "Reiniciar")
         self.reset_button.setObjectName("resetButton")
-
-        self.center_button = QPushButton(
-            "Centrar cámara"
-        )
-
-        controls_layout.addWidget(
-            self.center_button
-        )
-
-        controls_layout.addWidget(
-            self.start_button
-        )
-
-        controls_layout.addWidget(
-            self.pause_button
-        )
-
-        controls_layout.addWidget(
-            self.step_button
-        )
-
-
-        main_layout.addLayout(
-            controls_layout,
-            2, 0, 1, 3
-        )
+        controls.addWidget(self.center_button)
+        controls.addStretch()
+        controls.addWidget(self.start_button)
+        controls.addWidget(self.step_button)
+        controls.addSpacing(8)
+        controls.addWidget(QLabel("Velocidad"))
+        self.speed_slider = QSlider(Qt.Orientation.Horizontal)
+        self.speed_slider.setAccessibleName("Velocidad de simulación")
+        self.speed_slider.setRange(0, len(self.SPEEDS) - 1)
+        self.speed_slider.setPageStep(1)
+        self.speed_slider.setMinimumWidth(96)
+        self.speed_slider.setMaximumWidth(230)
+        interval = self.controller.timer.interval()
+        index = min(range(len(self.SPEEDS)),
+                    key=lambda i: abs(round(1000 / self.SPEEDS[i]) - interval))
+        self.speed_slider.setValue(index)
+        controls.addWidget(self.speed_slider, 2)
+        self.speed_label = QLabel()
+        self.speed_label.setObjectName("speedValue")
+        self.speed_label.setMinimumWidth(94)
+        self._show_speed(index)
+        controls.addWidget(self.speed_label)
+        controls.addStretch()
+        controls.addWidget(self.reset_button)
+        main_layout.addWidget(bar, 2, 0, 1, 3)
         self.log_panel = LogPanel()
-        
-        main_layout.addWidget(
-            self.log_panel,
-            3, 1, 1, 2
+        main_layout.addWidget(self.log_panel, 3, 1, 1, 2)
+
+    def _refresh_header(self):
+        simulator = self.controller.simulator
+        name = self.controller.map_name
+        self.map_label.setText(name)
+        self.map_label.setToolTip(name)
+        self.tick_label.setText(f"Tick: {simulator.current_tick:06d}")
+        count = self.population_panel.refresh(simulator.world.get_creatures())
+        self.population_label.setText(
+            "1 criatura viva" if count == 1 else f"{count} criaturas vivas"
         )
 
+    def _toggle_playback(self):
+        if self.controller.state == SimulationState.RUNNING:
+            self.controller.pause()
+        else:
+            self.controller.start()
 
-        controls_layout.addWidget(
-            self.reset_button
+    def _request_reset(self):
+        controller = self.controller
+        if controller.state == SimulationState.PREPARATION and not controller.simulator.world.get_creatures():
+            controller.reset()
+            return
+
+        # El diálogo modal mantiene activo el bucle de eventos de Qt.
+        # Detenemos el reloj sin generar cambios de estado ni eventos falsos.
+        active = controller.timer.isActive()
+        controller.timer.stop()
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Reiniciar simulación")
+        dialog.setText("¿Reiniciar el mapa actual?")
+        dialog.setInformativeText(
+            "Se perderán las criaturas colocadas y el progreso de la simulación."
         )
-        self.speed_combo = QComboBox()
-
-        self.speed_combo.addItem(
-            "Lenta (1 tick cada 2s)",
-            0.5
-        )
-
-        self.speed_combo.addItem(
-            "Normal (10 ticks/s)",
-            10
-        )
-
-        self.speed_combo.addItem(
-            "Rápida (30 ticks/s)",
-            30
-        )
-
-        controls_layout.addWidget(
-            QLabel("Velocidad:")
-        )
-
-        controls_layout.addWidget(
-            self.speed_combo
-        )
-
-
-
+        confirm = dialog.addButton("Reiniciar", QMessageBox.ButtonRole.DestructiveRole)
+        cancel = dialog.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+        dialog.setDefaultButton(cancel)
+        dialog.setEscapeButton(cancel)
+        dialog.exec()
+        accepted = dialog.clickedButton() == confirm
+        dialog.deleteLater()
+        if accepted:
+            controller.reset()
+        elif active and controller.state == SimulationState.RUNNING:
+            controller.timer.start()
 
     def _connect_signals(self):
+        self.controller.population_changed.connect(self._population_changed)
 
         self.world_view.cell_clicked.connect(
             self._cell_clicked
         )
 
 
-        self.start_button.clicked.connect(
-            self.controller.start
-        )
-
-        self.pause_button.clicked.connect(
-            self.controller.pause
-        )
+        self.start_button.clicked.connect(self._toggle_playback)
 
         self.step_button.clicked.connect(
             self.controller.step
@@ -324,30 +318,51 @@ class MainWindow(QMainWindow):
             self._world_changed
         )
         self.reset_button.clicked.connect(
-            self.controller.reset
+            self._request_reset
         )
 
-        self.speed_combo.currentIndexChanged.connect(
+        self.speed_slider.valueChanged.connect(
             self._change_speed
         )
 
-        self.controller.log_message.connect(
-            self.log_panel.append_message
-        )
+        self.controller.journal.connect(self._log_event)
+        self.log_panel.inspect_requested.connect(self._inspect_event)
 
         self.center_button.clicked.connect(
             self.world_view.reset_view
         )
 
         self.world_view.view_changed.connect(
-            self.minimap.update
+            self.minimap.sync_view
         )
 
-    def _update_tick(self, tick: int):
+    def _log_event(self, tick, kind, text, actor, target):
+        def identify(unit):
+            return f"{unit.species.name} {self.creature_inspector.unit_number(unit)}"
+
+        if actor is not None:
+            text = f"{identify(actor)}  ·  {text}"
+        if target is not None:
+            relation = "Progenitor" if kind == "Nacimiento" else "Objetivo"
+            text += f"  ·  {relation} {identify(target)}"
+        self.log_panel.append_event(tick, kind, text, actor)
+
+    def _inspect_event(self, creature):
+        world = self.controller.simulator.world
+        if (creature is None or creature.x is None or creature.y is None
+                or not world.is_inside(creature.x, creature.y)
+                or world.get_cell(creature.x, creature.y).creature is not creature):
+            self.statusBar().showMessage("Esta unidad ya no está en el mapa", 3000)
+            return
+        self.world_view.selected_creature = creature
+        self._selection_changed(creature)
+        self.creature_inspector.tabs.setCurrentIndex(0)
+        self.world_view.draw_world()
+
+    def _population_changed(self):
+        self.minimap.refresh()
     
-        self.tick_label.setText(
-            f"Tick: {tick}"
-        )
+        self._refresh_header()
     
         creature = self.selected_creature
     
@@ -367,6 +382,11 @@ class MainWindow(QMainWindow):
                     creature
                 )
     
+    def _update_tick(self, tick: int):
+        self._population_changed()
+        if tick:
+            self.minimap.show_events(self.controller.simulator.actions)
+
         if tick == 0:
         
             self.world_view.draw_world()
@@ -403,13 +423,22 @@ class MainWindow(QMainWindow):
         state: SimulationState
     ):
 
-        self.state_label.setText(
-            f"Estado: {state.name}"
-        )
-
-        self.preparation_panel.setEnabled(
-    state == SimulationState.PREPARATION
-)
+        labels = {
+            SimulationState.PREPARATION: "Preparación",
+            SimulationState.RUNNING: "En ejecución",
+            SimulationState.PAUSED: "En pausa",
+        }
+        running = state == SimulationState.RUNNING
+        self.start_button.setText("Pausar" if running else
+                                  "Reanudar" if state == SimulationState.PAUSED else "Iniciar")
+        self.start_button.setIcon(button_icon("pause" if running else "play"))
+        self.step_button.setEnabled(not running)
+        self.state_label.setText(labels.get(state, state.name))
+        self.state_label.setProperty("stage", state.name)
+        self.state_label.style().unpolish(self.state_label)
+        self.state_label.style().polish(self.state_label)
+        self.state_label.update()
+        self.preparation_panel.setEnabled(state == SimulationState.PREPARATION)
 
     def _show_creature_info(
         self,
@@ -419,7 +448,7 @@ class MainWindow(QMainWindow):
         self.selected_creature = creature
     
         self.creature_inspector.show_creature(
-            creature
+            creature, self.controller.simulator
         )
 
     def _selection_changed(self, creature):
@@ -507,14 +536,13 @@ class MainWindow(QMainWindow):
                 f"ERROR: {error}"
             )
 
-    def _change_speed(
-        self,
-        index: int
-    ):
-        speed = self.speed_combo.currentData()
 
-        if speed is not None:
+    def _show_speed(self, index: int):
+        rate = self.SPEEDS[index]
+        text = "1 tick / 2 s" if rate == 0.5 else "1 tick/s" if rate == 1 else f"{rate} ticks/s"
+        self.speed_label.setText(text)
+        self.speed_slider.setToolTip(text)
 
-            self.controller.set_speed(
-                speed
-            )
+    def _change_speed(self, index: int):
+        self.controller.set_speed(self.SPEEDS[index])
+        self._show_speed(index)
