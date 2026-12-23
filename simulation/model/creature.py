@@ -24,6 +24,8 @@ class Creature:
         self.last_perceptions: dict[str, int | str] = {}
 
         self.last_perception_tick: int | None = None
+        
+        self.transformed = "original" # Aquí se almacena el estado de transformación de la criatura, este es el valor predeterminado.
 
     def take_damage(self, amount: int):
         self.health = max(self.health - amount,0)

@@ -6,6 +6,7 @@ from .reproduce_action import ReproduceAction
 from .wait_action import WaitAction
 from .roar_action import RoarAction
 from .say_action import SayAction
+from .shoot_action import ShootAction
 
 from ..model.world import World
 from ..model.creature import Creature
@@ -51,6 +52,7 @@ class ActionCatalog:
             "say", SayAction(), ((int, str),)
         )
 
+        self.register("shoot", ShootAction(), (int, int, int, int))
 
     def register(
         self,
@@ -121,7 +123,7 @@ class ActionCatalog:
                 )
 
         snapshot = None
-        if name in ("attack", "consume"):
+        if name in ("attack", "consume", "shoot"): # Acciones de ataque
             snapshot = CombatSnapshot.capture(
                 world, creature, args[0], args[1]
             )

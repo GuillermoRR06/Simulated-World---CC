@@ -11,6 +11,7 @@ from .self_perceptions import (
     YPerception,
     TerrainHerePerception,
     ReserveHerePerception,
+    TransformedPerception,
 )
 
 from .world_perceptions import (
@@ -67,6 +68,7 @@ class PerceptionCatalog:
             "y": YPerception(),
             "terrain_here": TerrainHerePerception(),
             "reserve_here": ReserveHerePerception(),
+            "transformed": TransformedPerception(), # Transformado
 
             # Mundo
             "width": WidthPerception(),

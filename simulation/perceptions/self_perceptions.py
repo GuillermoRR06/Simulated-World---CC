@@ -65,3 +65,8 @@ class ReserveHerePerception(Perception):
         cell = context.world.get_cell(creature.x, creature.y)
 
         return cell.terrain.resource
+
+class TransformedPerception(Perception):
+    
+    def read(self, context: PerceptionContext):
+        return context.creature.transformed

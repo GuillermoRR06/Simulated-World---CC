@@ -98,6 +98,12 @@ BASE_PERCEPTIONS = (
 
 BASE_FREE_ACTIONS = {"say"}
 
+# Nuevas extensiones al lenguaje
+EXTENSION_ACTIONS = {"shoot": 4}
+
+EXTENSION_PERCEPTIONS = {"transformed",}
+
+
 # Retorna la cantidad de turnos n que ocupa wait(n)
 def _wait_duration(args: list) -> int:
     n = args[0]
@@ -110,6 +116,8 @@ BASE_DURATIONS = {"wait": _wait_duration}
 # Crea un catalogo por defecto
 def default_catalog() -> Catalog:
     catalog = Catalog()
+    
+    # Base del lenguaje
     for name, arity in BASE_ACTIONS.items():
         catalog.Register_Action(name, arity, consumes_turn=(name not in BASE_FREE_ACTIONS), duration=(BASE_DURATIONS.get(name)))
     for name, arity in BASE_FUNCTIONS.items():
@@ -118,4 +126,11 @@ def default_catalog() -> Catalog:
         catalog.Register_Constant(name, value)
     for name in BASE_PERCEPTIONS:
         catalog.Register_Perception(name)
+        
+    # Extensiones del lenguaje
+    for name, arity in EXTENSION_ACTIONS.items():
+        catalog.Register_Action(name, arity)
+    for name in EXTENSION_PERCEPTIONS:
+        catalog.Register_Perception(name)
+    
     return catalog
