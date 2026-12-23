@@ -11,6 +11,9 @@ class ShootAction(Action):
             raise ValueError("La criatura no está colocada en el mundo")
         
         if dx == 0 and dy == 0: return
+
+        if reach <= 0:
+            raise ValueError("El alcance debe ser mayor que cero")
         
         for step in range(1, reach + 1):
             x = creature.x + dx * step
@@ -24,11 +27,12 @@ class ShootAction(Action):
                 target = cell.creature
                 target.take_damage(damage)
                 
-                if target.healt <= 0:
+                if not target.is_alive():
                     world.remove_creature(x, y)
             
             if cell.world_object is not None:
                 cell.world_object.resource -= damage
+                return
             
         cell.terrain.resource -= damage
                 
